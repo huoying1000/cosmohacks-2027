@@ -66,6 +66,14 @@ python tests/e2e.py http://127.0.0.1:8765/
 
 Measured on our machine during development: 10/10 unit tests and the full browser script passed (Windows 11, Node 24, Python 3.14, Playwright with Microsoft Edge).
 
+## Demo video
+
+`tools/record_demo.py` reproduces the demo video: it synthesizes each narration line with the Windows en-US voice, drives the app with Playwright with on-screen captions, and combines picture and narration in the browser with `MediaRecorder` into one WebM file. It needs Windows, Playwright for Python and Playwright's ffmpeg component (`python -m playwright install ffmpeg`); `--silent` skips the narration.
+
+```bash
+python tools/record_demo.py http://127.0.0.1:8765/ demo-out
+```
+
 ## Limitations
 
 - The campus, distances and times are invented. A real deployment would need a campus's own accessibility map and a live outage feed from facilities; neither is included or assumed.
@@ -75,13 +83,14 @@ Measured on our machine during development: 10/10 unit tests and the full browse
 
 ## AI Usage
 
-This project was built with an AI coding assistant, **Claude (Anthropic, model Claude Opus 5.5)**, working in our local repository during the hackathon window. Claude drafted the synthetic campus data, the routing code, the UI, the tests, the demo recording script and this README. We directed the problem and scope, reviewed the code and the screenshots, and we can explain how each part works. No AI service is called by the app at runtime.
+This project was built with an AI coding assistant, **Claude (Anthropic, model Claude Opus 5.5)**, working in our local repository during the hackathon window. Our team set the problem and the requirements (step-free rerouting after an elevator outage, keyboard and narrow-screen support, synthetic data only, a clear message when no route exists). Claude wrote the synthetic campus data (`src/campus-data.js`), the routing code (`src/router.js`), the UI (`index.html`, `styles.css`, `src/app.js`), the tests (`tests/`), the demo recording script (`tools/record_demo.py`) and this README. The demo narration is a synthesized Windows en-US voice (Microsoft Zira), not a team member. Verification was done with the unit and browser tests described above plus screenshots. No AI service is called by the app at runtime.
 
 ## Sources and credits
 
 - No third-party code, libraries, fonts, images or datasets are bundled. The app uses only browser built-ins.
 - Dijkstra's shortest-path algorithm (E. W. Dijkstra, 1959) is implemented from the textbook description.
-- Testing uses [Playwright](https://playwright.dev/) for Python (Apache-2.0), installed separately and not shipped with the app.
+- The demo video narration uses the Microsoft Zira en-US voice built into Windows (System.Speech), generated locally by `tools/record_demo.py`.
+- Testing and demo recording use [Playwright](https://playwright.dev/) for Python (Apache-2.0), installed separately and not shipped with the app.
 - Campus data is synthetic and written for this project.
 
 ## License
