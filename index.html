@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StepAround · step-free detours when a campus elevator is out</title>
+  <meta name="description" content="Plan a step-free route between classes when a campus elevator is out of service. Demo with a fictional campus.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23ffcf3a'/%3E%3Ctext x='16' y='23' font-size='20' text-anchor='middle' font-family='sans-serif' font-weight='800'%3E%E2%86%BB%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#result">Skip to route</a>
+  <header class="top">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">↻</span>
+      <div>
+        <h1>StepAround</h1>
+        <p class="tag">When an elevator is out, find the step-free way to your next class.</p>
+      </div>
+    </div>
+    <p class="demo-flag"><strong>Demo data.</strong> “Example Campus” is fictional.</p>
+  </header>
+
+  <main class="layout">
+    <form id="trip" class="panel controls" aria-labelledby="trip-h" novalidate>
+      <h2 id="trip-h"><span class="num" aria-hidden="true">1</span> Your trip</h2>
+
+      <fieldset class="place">
+        <legend>From</legend>
+        <label>Building <select id="from-b" name="from-b"></select></label>
+        <label>Floor <select id="from-f" name="from-f"></select></label>
+      </fieldset>
+      <button type="button" id="swap" class="ghost" aria-label="Swap start and destination">⇅ Swap</button>
+      <fieldset class="place">
+        <legend>To</legend>
+        <label>Building <select id="to-b" name="to-b"></select></label>
+        <label>Floor <select id="to-f" name="to-f"></select></label>
+      </fieldset>
+      <label class="inline">Passing period
+        <span class="unit"><input id="period" name="period" type="number" min="1" max="60" step="1" inputmode="numeric"> min</span>
+      </label>
+
+      <h2 id="out-h"><span class="num" aria-hidden="true">2</span> Elevators out of service</h2>
+      <label class="stack">Quick scenario
+        <select id="scenario"></select>
+      </label>
+      <fieldset id="outages" class="outages" aria-describedby="out-help">
+        <legend class="sr-only">Mark elevators that are out of service</legend>
+      </fieldset>
+      <p id="out-help" class="hint">Check every elevator that is closed right now. The route updates as you go.</p>
+
+      <details class="assume">
+        <summary>Assumptions (adjust to you)</summary>
+        <label class="inline">Travel pace
+          <span class="unit"><input id="speed" type="number" min="0.2" max="2" step="0.1" inputmode="decimal"> m/s</span>
+        </label>
+        <label class="inline">Elevator wait
+          <span class="unit"><input id="wait" type="number" min="0" max="600" step="5" inputmode="numeric"> s</span>
+        </label>
+        <p class="hint">These are example numbers, not measurements. Your pace and real waits may differ.</p>
+      </details>
+    </form>
+
+    <section id="result" class="panel result" aria-labelledby="res-h" tabindex="-1">
+      <h2 id="res-h"><span class="num" aria-hidden="true">3</span> Step-free route</h2>
+      <div id="status" class="status" role="status" aria-live="polite" aria-atomic="true"></div>
+      <div id="alert" role="alert"></div>
+      <dl id="compare" class="compare"></dl>
+      <p id="steps-lead" class="steps-lead"></p>
+      <ol id="steps" class="steps"></ol>
+      <div id="next" class="next"></div>
+      <figure class="section-map">
+        <div class="map-scroll" tabindex="0" aria-label="Campus section view, scrolls sideways on small screens">
+        <svg id="map" viewBox="0 0 980 430" role="img" aria-labelledby="map-title map-desc">
+          <title id="map-title">Side-view section of Example Campus</title>
+          <desc id="map-desc"></desc>
+        </svg>
+        </div>
+        <figcaption>
+          <span class="key k-route">Your route</span>
+          <span class="key k-out">Out of service</span>
+          <span class="key k-stairs">Stairs (not used)</span>
+        </figcaption>
+      </figure>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>StepAround estimates routes from adjustable example assumptions. It is not a safety or evacuation tool and makes no promise that a route is open. Always follow posted signs and on-site staff.</p>
+    <p>Keyboard: <kbd>Tab</kbd> through controls · <kbd>Alt</kbd>+<kbd>S</kbd> swaps start and destination · <kbd>Alt</kbd>+<kbd>R</kbd> jumps to the route.</p>
+  </footer>
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
