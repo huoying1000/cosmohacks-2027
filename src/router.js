@@ -17,7 +17,7 @@ export function buildEdges(campus) {
   const edges = [];
   let n = 0;
   for (const l of campus.links) {
-    edges.push({ id: `L${n++}`, a: l.a, b: l.b, kind: l.kind, meters: l.meters, seconds: 0, label: l.label, stepFree: l.stepFree !== false });
+    edges.push({ id: `L${n++}`, a: l.a, b: l.b, kind: l.kind, meters: l.meters, seconds: 0, label: l.label, stepFree: l.kind !== 'stairs' && l.stepFree !== false });
   }
   for (const b of campus.buildings) {
     for (let f = 1; f < b.floors; f++) {
@@ -36,7 +36,7 @@ export function buildEdges(campus) {
           kind: 'elevator',
           elevator: e.id,
           meters: e.corridor * 2,
-          seconds: SECONDS_PER_FLOOR * (fb - fa),
+          seconds: SECONDS_PER_FLOOR * Math.abs(fb - fa),
           label: e.name,
           stepFree: true,
         });
@@ -204,7 +204,7 @@ export function closestReachable(campus, from, to, tree) {
   let best = null;
   for (let f = 1; f <= b.floors; f++) {
     const id = nodeId(building, f);
-    if (!tree.dist.has(id) || id === from) continue;
+    if (!tree.dist.has(id)) continue;
     const gap = Math.abs(f - floor);
     if (!best || gap < best.gap || (gap === best.gap && f < best.floor)) best = { id, gap, floor: f };
   }
@@ -217,4 +217,78 @@ export function formatDuration(sec) {
   const r = s % 60;
   if (m === 0) return `${r} s`;
   return r === 0 ? `${m} min` : `${m} min ${r} s`;
+}
+
+// Restoring an unreachable trip has no finite time saving. Count it separately.
+export function planSchedule(campus, legs, opts = {}) {
+  const out = [...new Set(opts.out || [])].filter(id => campus.elevators.some(e => e.id === id));
+  const settings = {speed:opts.speed ?? 1, wait:opts.wait ?? 45};
+  const results = legs.map(l => ({label:l.label, periodMin:l.periodMin,
+    ...plan(campus,{...settings,from:l.from,to:l.to,periodMin:l.periodMin,out})}));
+  const totals = {fits:0,late:0,blocked:0,never:0,extraSec:0};
+  for (const r of results) {
+    totals[r.status]++;
+    totals.extraSec += Math.max(0,r.extraSec || 0);
+  }
+  const edges = buildEdges(campus);
+  const bestRepairs = out.map(id => {
+    const remaining = new Set(out);
+    remaining.delete(id);
+    const row = {id,restored:0,rescued:0,savedSec:0};
+    for (const r of results) {
+      const after = findRoute(campus,r.from,r.to,{...settings,out:remaining},edges);
+      if (!after.found) continue;
+      if (r.status === 'blocked') row.restored++;
+      if (r.status !== 'fits' && after.seconds <= r.periodSec) row.rescued++;
+      if (r.now.found) row.savedSec += Math.max(0,r.now.seconds-after.seconds);
+    }
+    return row;
+  }).sort((a,b) => b.rescued-a.rescued || b.restored-a.restored || b.savedSec-a.savedSec || a.id.localeCompare(b.id));
+  return {legs:results, totals, bestRepairs};
+}
+
+// One tree per origin, reused across destinations. Compare independent failures
+// against the same all-running baseline, regardless of today's checkboxes.
+export function auditCampus(campus,{speed=1,wait=45,periodMin=10}={}) {
+  const ids = allNodes(campus).filter(id=>!id.startsWith('OUT:'));
+  const edges = buildEdges(campus);
+  const periodSec = periodMin*60;
+  const tree = (from,out) => shortestTree(campus,from,{speed,wait,out},edges).dist;
+  const base = ids.map(from=>tree(from,new Set()));
+  const pairs = ids.length*(ids.length-1);
+  const reachablePairs = base.reduce((count,d,i)=>count+ids.filter(to=>to!==ids[i] && d.has(to)).length,0);
+  const rows = campus.elevators.map(lift=>{
+    const row = {id:lift.id,name:lift.name,disconnectedPairs:0,newlyLatePairs:0,
+      detourPairs:0,avgExtraSec:0,maxExtraSec:0,worstExample:null};
+    let sum = 0, rank = 0;
+    const out = new Set([lift.id]);
+    ids.forEach((from,i)=>{
+      const now = tree(from,out);
+      for (const to of ids) {
+        if (from===to || !base[i].has(to)) continue;
+        const usualSec = base[i].get(to), nowSec = now.get(to) ?? null;
+        const extraSec = nowSec === null ? null : nowSec-usualSec;
+        const late = nowSec > periodSec && usualSec <= periodSec;
+        if (nowSec === null) row.disconnectedPairs++;
+        else if (extraSec>1e-8) {
+          row.detourPairs++;
+          sum += extraSec;
+          row.maxExtraSec = Math.max(row.maxExtraSec,extraSec);
+          if (late) row.newlyLatePairs++;
+        } else continue;
+        const priority = nowSec===null ? 3 : late ? 2 : 1;
+        const prev = row.worstExample;
+        if (priority>rank || (priority===rank && (nowSec===null
+            ? usualSec<prev.usualSec : extraSec>prev.extraSec))) {
+          rank = priority;
+          row.worstExample = {from,to,usualSec,nowSec,extraSec,periodMin};
+        }
+      }
+    });
+    row.avgExtraSec = row.detourPairs ? sum/row.detourPairs : 0;
+    row.severity = ['low','moderate','high','critical'][rank];
+    return row;
+  }).sort((a,b)=>b.disconnectedPairs-a.disconnectedPairs || b.newlyLatePairs-a.newlyLatePairs ||
+    b.avgExtraSec-a.avgExtraSec || a.id.localeCompare(b.id));
+  return {pairs,reachablePairs,rows,periodMin};
 }

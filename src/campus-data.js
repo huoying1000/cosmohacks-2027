@@ -75,5 +75,19 @@ export function floorY(building, floor) {
   return building.base - (floor - 1) * FLOOR_H - FLOOR_H / 2;
 }
 
-export const campus = { buildings, elevators, outdoor, links, scenarios, defaults, floorHeight };
+export const sampleSchedules = [
+  { id: 'stem', name: 'STEM morning (4 classes)', legs: [
+    {label: 'Physics lab', from: 'MH:3', to: 'SC:4', periodMin: 5},
+    {label: 'Calculus', from: 'SC:4', to: 'LB:2', periodMin: 6},
+    {label: 'Design studio', from: 'LB:2', to: 'AR:2', periodMin: 8},
+    {label: 'Robotics', from: 'AR:2', to: 'SC:5', periodMin: 10},
+  ] },
+  { id: 'quad', name: 'Cross-quad day (3 classes)', legs: [
+    {label: 'Writing', from: 'SU:1', to: 'LB:4', periodMin: 6},
+    {label: 'Print studio', from: 'LB:4', to: 'AR:3', periodMin: 5},
+    {label: 'Seminar', from: 'AR:3', to: 'MH:4', periodMin: 8},
+  ] },
+];
+
+export const campus = { name:'Example Campus', sampleSchedules, buildings, elevators, outdoor, links, scenarios, defaults, floorHeight };
 export default campus;

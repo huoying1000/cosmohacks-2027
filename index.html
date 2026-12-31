@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <a class="skip" href="#result">Skip to route</a>
+  <a class="skip" href="#tab1">Skip to planning tools</a>
   <header class="top">
     <div class="brand">
       <span class="mark" aria-hidden="true">↻</span>
@@ -18,29 +18,17 @@
         <p class="tag">When an elevator is out, find the step-free way to your next class.</p>
       </div>
     </div>
-    <p class="demo-flag"><strong>Demo data.</strong> “Example Campus” is fictional.</p>
+    <p class="demo-flag" id="flag"><strong>Demo data.</strong> “Example Campus” is fictional.</p>
   </header>
 
   <main class="layout">
-    <form id="trip" class="panel controls" aria-labelledby="trip-h" novalidate>
-      <h2 id="trip-h"><span class="num" aria-hidden="true">1</span> Your trip</h2>
-
-      <fieldset class="place">
-        <legend>From</legend>
-        <label>Building <select id="from-b" name="from-b"></select></label>
-        <label>Floor <select id="from-f" name="from-f"></select></label>
-      </fieldset>
-      <button type="button" id="swap" class="ghost" aria-label="Swap start and destination">⇅ Swap</button>
-      <fieldset class="place">
-        <legend>To</legend>
-        <label>Building <select id="to-b" name="to-b"></select></label>
-        <label>Floor <select id="to-f" name="to-f"></select></label>
-      </fieldset>
-      <label class="inline">Passing period
-        <span class="unit"><input id="period" name="period" type="number" min="1" max="60" step="1" inputmode="numeric"> min</span>
-      </label>
-
-      <h2 id="out-h"><span class="num" aria-hidden="true">2</span> Elevators out of service</h2>
+    <aside class="panel controls" aria-label="Campus settings">
+      <div class="eyebrow" id="source"></div>
+      <h2 id="campus-name"></h2>
+      <p id="stats" role="status"></p>
+      <button class="ghost" id="settings" aria-controls="options" aria-expanded="false">Outages &amp; assumptions</button>
+      <div id="options">
+      <h2 id="out-h">Elevators out of service</h2>
       <label class="stack">Quick scenario
         <select id="scenario"></select>
       </label>
@@ -59,16 +47,38 @@
         </label>
         <p class="hint">These are example numbers, not measurements. Your pace and real waits may differ.</p>
       </details>
-    </form>
+      </div>
+    </aside>
+    <div class="work">
+      <nav role="tablist" aria-label="Planning tools">
+<button role="tab" id="tab1" aria-controls="panel1" aria-keyshortcuts="Alt+1" aria-selected="true" tabindex="0"><span>01</span> Single Trip</button>
+<button role="tab" id="tab2" aria-controls="panel2" aria-keyshortcuts="Alt+2" aria-selected="false" tabindex="-1"><span>02</span> Day Schedule</button>
+<button role="tab" id="tab3" aria-controls="panel3" aria-keyshortcuts="Alt+3" aria-selected="false" tabindex="-1"><span>03</span> Campus Audit</button>
+<button role="tab" id="tab4" aria-controls="panel4" aria-keyshortcuts="Alt+4" aria-selected="false" tabindex="-1"><span>04</span> Campus Data (JSON)</button>
+      </nav>
+      <div role="tabpanel" id="panel1" aria-labelledby="tab1">
+        <form id="trip" class="panel" aria-label="Your trip" novalidate>
+      <fieldset class="place">
+        <legend>From</legend>
+        <label>Building <select id="from-b" name="from-b"></select></label>
+        <label>Floor <select id="from-f" name="from-f"></select></label>
+      </fieldset>
+      <button type="button" id="swap" class="ghost" aria-label="Swap start and destination">⇄ Swap</button>
+      <fieldset class="place">
+        <legend>To</legend>
+        <label>Building <select id="to-b" name="to-b"></select></label>
+        <label>Floor <select id="to-f" name="to-f"></select></label>
+      </fieldset>
+      <label class="inline">Passing period
+        <span class="unit"><input id="period" name="period" type="number" min="1" max="60" step="1" inputmode="numeric"> min</span>
+      </label>
 
+        </form>
     <section id="result" class="panel result" aria-labelledby="res-h" tabindex="-1">
-      <h2 id="res-h"><span class="num" aria-hidden="true">3</span> Step-free route</h2>
+      <h2 id="res-h">Step-free route</h2>
       <div id="status" class="status" role="status" aria-live="polite" aria-atomic="true"></div>
       <div id="alert" role="alert"></div>
       <dl id="compare" class="compare"></dl>
-      <p id="steps-lead" class="steps-lead"></p>
-      <ol id="steps" class="steps"></ol>
-      <div id="next" class="next"></div>
       <figure class="section-map">
         <div class="map-scroll" tabindex="0" aria-label="Campus section view, scrolls sideways on small screens">
         <svg id="map" viewBox="0 0 980 430" role="img" aria-labelledby="map-title map-desc">
@@ -80,14 +90,61 @@
           <span class="key k-route">Your route</span>
           <span class="key k-out">Out of service</span>
           <span class="key k-stairs">Stairs (not used)</span>
+          <button class="ghost" id="zoom" aria-controls="map" aria-pressed="false">Enlarge map</button>
         </figcaption>
       </figure>
+      <p id="steps-lead" class="steps-lead"></p>
+      <ol id="steps" class="steps"></ol>
+      <div id="next" class="next"></div>
     </section>
+      </div>
+      <section role="tabpanel" class="panel" id="panel2" aria-labelledby="tab2" hidden>
+        <div class="row"><h2>Day Schedule</h2>
+          <label>Load a sample schedule<select id="sample"></select></label></div>
+        <dl class="compare" id="day-summary" role="status" aria-live="polite"></dl>
+        <div id="repair" class="callout"></div>
+        <h3>Between classes</h3>
+        <div id="legs"></div>
+        <button id="add" class="ghost">+ Add transfer</button>
+        <div class="note" id="daily" hidden>
+          <label for="day-note">Daily notice · edit before copying. Nothing is sent.</label>
+          <textarea id="day-note" rows="6"></textarea>
+          <button class="ghost" data-copy="day-note">Copy daily notice</button>
+          <span class="hint" role="status"></span>
+        </div>
+      </section>
+      <section role="tabpanel" class="panel" id="panel3" aria-labelledby="tab3" hidden>
+        <div class="row"><h2>Campus Audit · N−1</h2>
+          <label class="inline">Passing period (min)<input id="limit" type="number" min="1" max="60"></label></div>
+        <p>Start with all elevators running. Close each one in turn, regardless of current outages. Each direction counts separately.</p>
+        <dl class="compare" id="audit-summary" role="status" aria-live="polite"></dl>
+        <div class="row"><h3>Repair priorities</h3><div><button class="ghost" data-copy="brief">Copy facilities brief</button>
+          <span role="status" class="hint"></span></div></div>
+        <p class="hint">Ranked by lost access, then new delays, then mean extra time on detours. Simulate replaces current outages with one closure.</p>
+        <ol id="risk"></ol>
+        <label>Facilities brief · copy only<textarea id="brief" rows="5" readonly></textarea></label>
+      </section>
+      <section role="tabpanel" class="panel" id="panel4" aria-labelledby="tab4" hidden>
+        <h2>Campus Data (JSON)</h2>
+        <p id="data-info" class="callout"></p>
+        <p>Work locally with a graph under 1 MiB. Omit coordinates for automatic layout. Applying replaces the trip and schedule. Reloading restores the example.</p>
+        <div class="actions"><button id="download" class="ghost">Download template JSON</button>
+          <button id="current" class="ghost">Load current JSON into editor</button></div>
+        <div class="actions"><button id="pick" class="ghost">Upload .json file</button>
+          <span class="hint">Read locally only. No data is sent.</span>
+          <input type="file" aria-label="Choose campus JSON" id="file" hidden accept=".json,application/json"></div>
+        <label>Campus JSON<textarea id="editor" rows="13" spellcheck="false" aria-describedby="issues"></textarea></label>
+        <div role="alert" id="issues"></div>
+        <div class="actions"><button id="apply" class="primary">Apply custom campus</button>
+          <button id="reset" class="ghost">Reset to Example Campus</button></div>
+        <p id="data-msg" role="status"></p>
+      </section>
+    </div>
   </main>
 
   <footer class="foot">
     <p>StepAround estimates routes from adjustable example assumptions. It is not a safety or evacuation tool and makes no promise that a route is open. Always follow posted signs and on-site staff.</p>
-    <p>Keyboard: <kbd>Tab</kbd> through controls · <kbd>Alt</kbd>+<kbd>S</kbd> swaps start and destination · <kbd>Alt</kbd>+<kbd>R</kbd> jumps to the route.</p>
+    <p><kbd>Alt</kbd>+<kbd>1</kbd>–<kbd>4</kbd> changes tools · <kbd>Tab</kbd> through controls · <kbd>Alt</kbd>+<kbd>S</kbd> swaps start and destination · <kbd>Alt</kbd>+<kbd>R</kbd> jumps to the route.</p>
   </footer>
   <script type="module" src="src/app.js"></script>
 </body>
